@@ -14,6 +14,7 @@
 #include <vector>
 
 class Reproductor;
+class Sonido;
 
 // Una instancia de mpv. La comparten el elemento QML y quien dibuja, que está en otro hilo:
 // se destruye cuando la sueltan los dos.
@@ -53,6 +54,16 @@ class Reproductor : public QQuickFramebufferObject
     Q_PROPERTY(qreal velocidad READ velocidad WRITE setVelocidad NOTIFY velocidadChanged)
     Q_PROPERTY(bool repetir READ repetir WRITE setRepetir NOTIFY repetirChanged)
     Q_PROPERTY(qreal retardoAudio READ retardoAudio WRITE setRetardoAudio NOTIFY retardoAudioChanged)
+
+    // Efectos de Android sobre el sonido de este reproductor. bandas vacía: el equipo no trae ecualizador
+    Q_PROPERTY(QVariantList bandas READ bandas NOTIFY efectosChanged)
+    Q_PROPERTY(qreal nivelMinimo READ nivelMinimo NOTIFY efectosChanged)
+    Q_PROPERTY(qreal nivelMaximo READ nivelMaximo NOTIFY efectosChanged)
+    Q_PROPERTY(bool hayRefuerzoGraves READ hayRefuerzoGraves NOTIFY efectosChanged)
+    Q_PROPERTY(bool hayRefuerzoVolumen READ hayRefuerzoVolumen NOTIFY efectosChanged)
+    Q_PROPERTY(QVariantList ecualizador READ ecualizador WRITE setEcualizador NOTIFY ecualizadorChanged)
+    Q_PROPERTY(int refuerzoGraves READ refuerzoGraves WRITE setRefuerzoGraves NOTIFY refuerzoGravesChanged)
+    Q_PROPERTY(qreal refuerzoVolumen READ refuerzoVolumen WRITE setRefuerzoVolumen NOTIFY refuerzoVolumenChanged)
 
     Q_PROPERTY(QVariantList pistasAudio READ pistasAudio NOTIFY pistasChanged)
     Q_PROPERTY(QVariantList pistasSubtitulos READ pistasSubtitulos NOTIFY pistasChanged)
@@ -102,6 +113,17 @@ public:
     void setRepetir(bool v);
     qreal retardoAudio() const { return m_retardoAudio; }
     void setRetardoAudio(qreal v);
+    QVariantList bandas() const;
+    qreal nivelMinimo() const;
+    qreal nivelMaximo() const;
+    bool hayRefuerzoGraves() const;
+    bool hayRefuerzoVolumen() const;
+    QVariantList ecualizador() const { return m_ecualizador; }
+    void setEcualizador(const QVariantList &db);
+    int refuerzoGraves() const { return m_refuerzoGraves; }
+    void setRefuerzoGraves(int porciento);
+    qreal refuerzoVolumen() const { return m_refuerzoVolumen; }
+    void setRefuerzoVolumen(qreal db);
     QVariantList pistasAudio() const { return m_pistasAudio; }
     QVariantList pistasSubtitulos() const { return m_pistasSubtitulos; }
     int pistaAudio() const { return m_pistaAudio; }
@@ -155,6 +177,10 @@ signals:
     void velocidadChanged();
     void repetirChanged();
     void retardoAudioChanged();
+    void efectosChanged();
+    void ecualizadorChanged();
+    void refuerzoGravesChanged();
+    void refuerzoVolumenChanged();
     void pistasChanged();
     void subtituloChanged();
     void aspectoChanged();
@@ -183,7 +209,15 @@ private:
     void limpiar();
     void ponerError(const QString &e);
 
+    void aplicarSonido();
+    Sonido *sonido() const;              // se crea la primera vez que se usa
+
     std::shared_ptr<Nucleo> m_nucleo;
+    int m_sesion = 0;                    // de audio. La comparten mpv y los efectos
+    mutable std::unique_ptr<Sonido> m_sonido;
+    QVariantList m_ecualizador;
+    int m_refuerzoGraves = 0;
+    qreal m_refuerzoVolumen = 0;
     bool m_completo = false;
     bool m_hayDibujo = false;
     bool m_pendiente = false;            // abrir cuando se pueda dibujar

@@ -1,6 +1,6 @@
 {
     "nombre": "runik-video-plugin",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "modulo": "runik.Video",
-    "descripcion": "Reproductor de video con el motor mpv: más formatos, subtítulos, pistas, IPTV y cámaras"
+    "descripcion": "Reproductor de video con el motor mpv: más formatos, subtítulos, pistas, IPTV, cámaras y ecualizador"
 }

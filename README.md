@@ -22,7 +22,7 @@ opción de **leer los subtítulos en voz alta**. Si se cierra un video por la mi
 ## Qué no hace
 
 - No abre videos protegidos, como los de Netflix o Disney+.
-- No tiene ecualizador ni desentrelazado: el mpv que usa se compila sin esos filtros.
+- No tiene desentrelazado: el mpv que usa se compila sin ese filtro.
 - Con una dirección de YouTube no funciona: hace falta la dirección del video en sí.
 
 ## Usarlo en una app
@@ -89,6 +89,22 @@ Para guardar una imagen, `video.grabToImage(...)`, de Qt Quick.
 | `subtitulo` | El texto que se está mostrando, por ejemplo para leerlo con `accesibilidad.decir`. |
 | `tamanoSubtitulos`, `colorSubtitulos`, `fondoSubtitulos` | De fábrica: 1.3, blanco, en negrita y con fondo negro. |
 | `retardoSubtitulos`, `retardoAudio` | En segundos, para corregir la sincronización. |
+
+### Ecualizador
+
+Desde la versión 1.1.0. Son los efectos que trae Android, aplicados solo al sonido de este reproductor. Cada equipo trae
+los suyos: lo común son 5 bandas de -15 a 15 dB, pero algunos no tienen ninguna. Conviene preguntar antes de mostrarlos.
+
+| Miembro | Para qué |
+|---|---|
+| `bandas` | El centro de cada banda en Hz, de graves a agudos: `[60, 230, 910, 3600, 14000]`. Vacía si no hay. |
+| `nivelMinimo`, `nivelMaximo` | Hasta dónde se puede bajar y subir cada banda, en dB. |
+| `ecualizador` | Los dB de cada banda, en el mismo orden: `video.ecualizador = [-6, -3, 3, 6, 1]`. `[]` = normal. |
+| `refuerzoGraves`, `hayRefuerzoGraves` | De 0 a 100. |
+| `refuerzoVolumen`, `hayRefuerzoVolumen` | De 0 a 20 dB. Sube lo que suena bajo cuidando que no distorsione. |
+
+Con una versión anterior del plugin, `video.bandas` es `undefined`. Lo usa
+[runik-iptv](https://github.com/nextsigner/runik-iptv).
 
 ### Imagen
 

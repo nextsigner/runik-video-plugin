@@ -1,4 +1,5 @@
 #include "reproductor.h"
+#include "sonido.h"
 
 #include <QDebug>
 #include <QOpenGLContext>
@@ -161,6 +162,11 @@ void Reproductor::preparar()
     opcion("input-default-bindings", "no");
     opcion("vo", "libmpv");
     opcion("ao", "audiotrack,opensles");
+    m_sesion = Sonido::nuevaSesion();
+    if (m_sesion > 0 && f.mpv_set_option_string(h, "audiotrack-session-id", QByteArray::number(m_sesion).constData()) < 0) {
+        qWarning() << "runik-video-plugin: mpv no acepta la sesión de audio: sin ecualizador";
+        m_sesion = 0;
+    }
     opcion("keep-open", "yes");              // al terminar queda el último cuadro
     opcion("volume-max", "200");
     opcion("audio-display", "no");           // sin mostrar la tapa de los discos como video
@@ -209,6 +215,9 @@ void Reproductor::preparar()
     propiedad("speed", m_velocidad);
     propiedad("loop-file", QByteArray(m_repetir ? "inf" : "no"));
     propiedad("audio-delay", m_retardoAudio);
+    if (!m_ecualizador.isEmpty() || m_refuerzoGraves > 0 || m_refuerzoVolumen > 0)
+        aplicarSonido();
+    emit efectosChanged();
     setAceleracion(m_aceleracion);
     aplicarAspecto();
     update();
@@ -467,6 +476,72 @@ void Reproductor::setRetardoAudio(qreal v)
     m_retardoAudio = v;
     propiedad("audio-delay", v);
     emit retardoAudioChanged();
+}
+
+// ---------- Efectos de sonido ----------
+
+Sonido *Reproductor::sonido() const
+{
+    if (!m_sonido && m_sesion > 0)
+        m_sonido = std::make_unique<Sonido>(m_sesion);
+    return m_sonido.get();
+}
+
+void Reproductor::aplicarSonido()
+{
+    Sonido *s = sonido();
+    if (!s)
+        return;
+    QList<qreal> db;
+    for (const QVariant &v : std::as_const(m_ecualizador))
+        db.append(v.toReal());
+    s->ponerNiveles(db);
+    s->ponerGraves(m_refuerzoGraves);
+    s->ponerVolumen(m_refuerzoVolumen);
+}
+
+QVariantList Reproductor::bandas() const
+{
+    QVariantList l;
+    if (const Sonido *s = sonido()) {
+        for (int hz : s->bandas())
+            l.append(hz);
+    }
+    return l;
+}
+
+qreal Reproductor::nivelMinimo() const { return sonido() ? sonido()->minimo() : 0; }
+qreal Reproductor::nivelMaximo() const { return sonido() ? sonido()->maximo() : 0; }
+bool Reproductor::hayRefuerzoGraves() const { return sonido() && sonido()->hayGraves(); }
+bool Reproductor::hayRefuerzoVolumen() const { return sonido() && sonido()->hayVolumen(); }
+
+void Reproductor::setEcualizador(const QVariantList &db)
+{
+    if (db == m_ecualizador)
+        return;
+    m_ecualizador = db;
+    aplicarSonido();
+    emit ecualizadorChanged();
+}
+
+void Reproductor::setRefuerzoGraves(int porciento)
+{
+    porciento = qBound(0, porciento, 100);
+    if (porciento == m_refuerzoGraves)
+        return;
+    m_refuerzoGraves = porciento;
+    aplicarSonido();
+    emit refuerzoGravesChanged();
+}
+
+void Reproductor::setRefuerzoVolumen(qreal db)
+{
+    db = qBound<qreal>(0, db, 20);
+    if (db == m_refuerzoVolumen)
+        return;
+    m_refuerzoVolumen = db;
+    aplicarSonido();
+    emit refuerzoVolumenChanged();
 }
 
 void Reproductor::setPistaAudio(int id)

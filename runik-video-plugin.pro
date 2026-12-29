@@ -9,8 +9,8 @@ TARGET = runikvideo
 !android: error("runik-video-plugin solo se compila para Android: usar compilar.sh")
 
 INCLUDEPATH += include
-HEADERS += src/mpv.h src/plugin.h src/reproductor.h
-SOURCES += src/mpv.cpp src/plugin.cpp src/reproductor.cpp
+HEADERS += src/mpv.h src/plugin.h src/reproductor.h src/sonido.h
+SOURCES += src/mpv.cpp src/plugin.cpp src/reproductor.cpp src/sonido.cpp
 OTHER_FILES += plugin.json README.md compilar.sh preparar_mpv.sh renombrar.py main.qml
 
 # Páginas de 16k (Android 15/16), igual que Runik
