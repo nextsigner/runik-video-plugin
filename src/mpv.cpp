@@ -11,8 +11,10 @@
 
 #include <clocale>
 #include <dlfcn.h>
+#ifdef Q_OS_ANDROID
 #include <jni.h>
 #include <QJniEnvironment>
+#endif
 
 static Mpv::Funciones s_f;
 static bool s_cargado = false;
@@ -45,7 +47,9 @@ QString Mpv::cargar(const QString &carpeta)
 {
     if (s_cargado)
         return QString();
-#if defined(__aarch64__)
+#if !defined(Q_OS_ANDROID)
+    const QString abi = QStringLiteral("linux-") + QSysInfo::buildCpuArchitecture();   // igual que Runik
+#elif defined(__aarch64__)
     const QString abi = QStringLiteral("arm64-v8a");
 #else
     const QString abi = QStringLiteral("armeabi-v7a");
@@ -65,7 +69,7 @@ QString Mpv::cargar(const QString &carpeta)
         return QStringLiteral("No se pudo crear la carpeta de mpv");
     for (const QString &n : std::as_const(faltan)) {
         if (!copiar(origen.filePath(n), destino.filePath(n)))
-            return QStringLiteral("No se pudo copiar ") + n + QStringLiteral(". Puede faltar espacio en el teléfono");
+            return QStringLiteral("No se pudo copiar ") + n + QStringLiteral(". Puede faltar espacio");
     }
     const QStringList viejas = base.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
     for (const QString &v : viejas) {
@@ -101,10 +105,14 @@ QString Mpv::cargar(const QString &carpeta)
     MPV_FUNCIONES(X)
 #undef X
 
+#ifdef Q_OS_ANDROID
     // FFmpeg usa los decodificadores del teléfono, y mpv el sonido, a través de Java
     using PonerJava = int (*)(void *, void *);
     if (auto poner = codec ? reinterpret_cast<PonerJava>(dlsym(codec, "av_jni_set_java_vm")) : nullptr)
         poner(QJniEnvironment::javaVM(), nullptr);
+#else
+    Q_UNUSED(codec)
+#endif
 
     setlocale(LC_NUMERIC, "C");   // lo pide mpv
     s_cargado = true;
@@ -114,6 +122,9 @@ QString Mpv::cargar(const QString &carpeta)
 
 QString Mpv::carpetaLetras()
 {
+#ifndef Q_OS_ANDROID
+    return QStringLiteral("/usr/share/fonts/dejavu");
+#else
     const QString carpeta = privada() + QStringLiteral("-letras");
     QDir().mkpath(carpeta);
     // Solo estas: en /system/fonts hay cientos de MB y mpv las leería todas
@@ -124,6 +135,7 @@ QString Mpv::carpetaLetras()
             copiar(origen, carpeta + QLatin1Char('/') + QLatin1String(l));
     }
     return carpeta;
+#endif
 }
 
 QString Mpv::certificados()

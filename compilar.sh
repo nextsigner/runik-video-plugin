@@ -7,6 +7,7 @@
 #   sh compilar.sh          -> los dos
 #   sh compilar.sh 64       -> solo 64 bits
 #   sh compilar.sh 32       -> solo 32 bits
+#   sh compilar.sh linux    -> Runik Linux (se corre dentro de Alpine 3.24, con qt6-qtdeclarative-dev)
 #
 # Si no encuentra Qt o el NDK, indicarlos así:
 #   QT=/ruta/a/Qt/6.11.1 ANDROID_NDK_ROOT=/ruta/al/ndk sh compilar.sh
@@ -17,6 +18,16 @@ cd "$(dirname "$0")"
 AQUI=$(pwd)
 QUE="${1:-todos}"
 VERSION="${VERSION:-6.11.1}"
+
+if [ "$QUE" = linux ]; then
+    [ -f mpv/linux-x86_64/libmpv.so ] || sh preparar_mpv_linux.sh
+    rm -rf build/linux && mkdir -p build/linux lib/linux-x86_64
+    ( cd build/linux && qmake6 "$AQUI/runik-video-plugin.pro" CONFIG+=release && make -j"$(nproc)" )
+    cp -L build/linux/librunikvideo.so lib/linux-x86_64/librunikvideo.so
+    strip --strip-unneeded lib/linux-x86_64/librunikvideo.so
+    ls -la lib/linux-x86_64
+    exit 0
+fi
 
 # ----- Qt -----
 if [ -z "$QT" ]; then
@@ -75,7 +86,7 @@ case "$QUE" in
     32) compilar android_armv7 armeabi-v7a ;;
     todos) compilar android_arm64_v8a arm64-v8a
            compilar android_armv7 armeabi-v7a ;;
-    *) echo "Uso: sh compilar.sh [64|32]"; exit 1 ;;
+    *) echo "Uso: sh compilar.sh [64|32|linux]"; exit 1 ;;
 esac
 
 echo

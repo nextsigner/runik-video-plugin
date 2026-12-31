@@ -161,12 +161,16 @@ void Reproductor::preparar()
     opcion("osd-level", "0");
     opcion("input-default-bindings", "no");
     opcion("vo", "libmpv");
-    opcion("ao", "audiotrack,opensles");
     m_sesion = Sonido::nuevaSesion();
+#ifdef Q_OS_ANDROID
+    opcion("ao", "audiotrack,opensles");
     if (m_sesion > 0 && f.mpv_set_option_string(h, "audiotrack-session-id", QByteArray::number(m_sesion).constData()) < 0) {
         qWarning() << "runik-video-plugin: mpv no acepta la sesión de audio: sin ecualizador";
         m_sesion = 0;
     }
+#else
+    opcion("ao", "alsa");
+#endif
     opcion("keep-open", "yes");              // al terminar queda el último cuadro
     opcion("volume-max", "200");
     opcion("audio-display", "no");           // sin mostrar la tapa de los discos como video
@@ -180,7 +184,11 @@ void Reproductor::preparar()
         opcion("tls-verify", "yes");
     }
     opcion("sub-fonts-dir", Mpv::carpetaLetras().toUtf8());
+#ifdef Q_OS_ANDROID
     opcion("sub-font", "Roboto");
+#else
+    opcion("sub-font", "DejaVu Sans");
+#endif
     opcion("sub-bold", "yes");
     opcion("sub-auto", "fuzzy");             // toma solo el .srt que se llama parecido al video
     opcion("slang", "es,spa,es-419,es-AR");
@@ -344,7 +352,11 @@ void Reproductor::setAceleracion(const QString &v)
     const QByteArray modo = v == QLatin1String("directa") ? "mediacodec,mediacodec-copy"
                             : v == QLatin1String("no")    ? "no"
                                                           : "mediacodec-copy";
+#ifdef Q_OS_ANDROID
     propiedad("hwdec", modo);
+#else
+    Q_UNUSED(modo)                           // en Linux decodifica el procesador
+#endif
     if (v == m_aceleracion)
         return;
     m_aceleracion = v;
@@ -498,6 +510,9 @@ void Reproductor::aplicarSonido()
     s->ponerNiveles(db);
     s->ponerGraves(m_refuerzoGraves);
     s->ponerVolumen(m_refuerzoVolumen);
+#ifndef Q_OS_ANDROID
+    propiedad("af", s->filtro());
+#endif
 }
 
 QVariantList Reproductor::bandas() const

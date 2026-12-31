@@ -92,7 +92,7 @@ Para guardar una imagen, `video.grabToImage(...)`, de Qt Quick.
 
 ### Ecualizador
 
-Desde la versión 1.1.0. Son los efectos que trae Android, aplicados solo al sonido de este reproductor. Cada equipo trae
+Desde la versión 1.1.0. En Android son los efectos que trae el equipo, aplicados solo al sonido de este reproductor. Cada equipo trae
 los suyos: lo común son 5 bandas de -15 a 15 dB, pero algunos no tienen ninguna. Conviene preguntar antes de mostrarlos.
 
 | Miembro | Para qué |
@@ -128,6 +128,18 @@ La primera vez, `preparar_mpv.sh` baja mpv ya compilado de
 [libmpv-android](https://github.com/jarnedemeulemeester/libmpv-android) y `renombrar.py` les cambia el nombre interno a
 sus librerías. Hace falta porque Runik ya trae otra versión de FFmpeg, para Qt Multimedia, y Android las
 confundiría. Se prueba en la PC con `sh pruebas/probar_nombres.sh`.
+
+### Linux
+
+También anda en **Runik Linux** (Alpine 3.24, `linux-x86_64`). Se compila dentro de Alpine 3.24:
+
+```sh
+sh compilar.sh linux
+```
+
+`preparar_mpv_linux.sh` compila mpv 0.41.0 con FFmpeg 8.1.4, libass 0.17.4 y libplacebo 7.360.1 adentro, y arriba de todo
+dice qué paquetes hacen falta. No sirve para Ubuntu ni otras distribuciones con glibc. Diferencias con Android: el
+ecualizador y los refuerzos los hacen los filtros de FFmpeg, el sonido sale por ALSA y `aceleracion` no tiene efecto.
 
 ## Licencia
 
